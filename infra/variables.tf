@@ -57,10 +57,10 @@ variable "max_inflight" {
 variable "repo_url" {
   type        = string
   description = "Public git URL the VMs clone to build the image."
-  default     = "https://github.com/CHANGEME/scalekv.git"
+  default     = "https://github.com/Bes04/se_project.git"
 }
 
 variable "git_ref" {
   type    = string
-  default = "main"
+  default = "master"
 }
