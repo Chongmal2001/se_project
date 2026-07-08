@@ -1,0 +1,7 @@
+label,nodes,machine,throughput_rps,p50_ms,p95_ms,p99_ms,failures_pct,total_requests
+base,3,e2-small,3907.46,64.0,550.0,1200.0,0.016,156805
+base,1,e2-small,1607.92,310.0,1300.0,1700.0,0.0,64196
+base,5,e2-small,5392.96,82.0,110.0,180.0,0.008,217473
+base,1,e2-standard-2,2047.7,330.0,390.0,440.0,0.0,81754
+base,3,e2-standard-2,4676.17,100.0,590.0,710.0,0.006,188570
+base,5,e2-standard-2,5260.09,81.0,140.0,320.0,0.029,212763
