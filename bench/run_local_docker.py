@@ -94,6 +94,7 @@ def run_one(n):
         env = dict(os.environ)
         env["SCALEKV_NODES"] = ",".join(f"127.0.0.1:{BASE_PORT + i}" for i in range(n))
         env["SCALEKV_RING"] = ",".join(f"{container(n, i)}:8000" for i in range(n))
+        env["SCALEKV_LOCAL_PORTS"] = "1"  # smart client maps node index -> localhost port
         locustfile = "locustfile_smart.py" if SMART else "locustfile.py"
         sh([PY, "-m", "locust", "-f", os.path.join(HERE, locustfile),
             "--headless", "-u", USERS, "-r", SPAWN, "-t", DURATION,

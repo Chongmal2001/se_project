@@ -31,9 +31,15 @@ KEYSPACE = int(os.environ.get("KEYSPACE", "10000"))
 
 _ring = HashRing(RING_NODES, vnodes=VNODES)
 
+# By default the ring node id IS a reachable "ip:port" (e.g. GCP internal IPs),
+# so hit it directly. The local docker demo instead maps a node index -> a
+# localhost port, enabled with SCALEKV_LOCAL_PORTS=1.
+_LOCAL_PORTS = os.environ.get("SCALEKV_LOCAL_PORTS", "0") == "1"
+
 
 def _host_for(node_str: str) -> str:
-    # node identifier looks like "scalekv-n5-node3:8000" -> host port 8000 + 3
+    if not _LOCAL_PORTS:
+        return f"http://{node_str}"
     idx = int(re.search(r"node(\d+)", node_str).group(1))
     return f"http://127.0.0.1:{8000 + idx}"
 
