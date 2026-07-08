@@ -34,7 +34,7 @@ class Config:
         self.rate_burst = _env("RATE_BURST", 2000, int)        # bucket capacity
         self.max_inflight = _env("MAX_INFLIGHT", 512, int)     # admission control at the edge
         self.peer_max_inflight = _env("PEER_MAX_INFLIGHT", 512, int)  # outbound cap per peer
-        self.peer_timeout = _env("PEER_TIMEOUT", 5.0, float)
+        self.peer_timeout = _env("PEER_TIMEOUT", 2.0, float)
         # Breaker should trip on a genuinely dead peer, not on transient load —
         # a twitchy breaker causes cascading failure under high throughput.
         self.breaker_threshold = _env("BREAKER_THRESHOLD", 50, int)

@@ -12,14 +12,16 @@ $zone  = "europe-west1-b"
 $peers = (terraform -chdir="$infra" output -raw node_internal_peers).Trim()
 Write-Host "[N=$N] client=$Client peers=$peers"
 
+$keyspace = 5000
 if ($Client -eq "smart") {
     $lf = "bench/locustfile_smart.py"
-    $envprefix = "SCALEKV_RING=$peers"
+    $envprefix = "SCALEKV_RING=$peers KEYSPACE=$keyspace READ_RATIO=0.9"
 } else {
     $lf = "bench/locustfile.py"
-    $envprefix = "SCALEKV_NODES=$peers"
+    $envprefix = "SCALEKV_NODES=$peers KEYSPACE=$keyspace READ_RATIO=0.9"
 }
-$remote = "cd /opt/repo && git pull -q; $envprefix `$HOME/venv/bin/python -m locust -f $lf --headless -u $Users -r 200 -t $Dur --processes 8 --csv /tmp/n$N --only-summary --exit-code-on-error 0 2>/dev/null; echo REMOTEDONE"
+# Pre-populate the keyspace (so reads hit), then run the measured load.
+$remote = "cd `$HOME/repo && git pull -q; SCALEKV_RING=$peers KEYSPACE=$keyspace `$HOME/venv/bin/python bench/populate.py; $envprefix `$HOME/venv/bin/python -m locust -f $lf --headless -u $Users -r 200 -t $Dur --processes 8 --csv /tmp/n$N --only-summary --exit-code-on-error 0 2>/dev/null; echo REMOTEDONE"
 gcloud compute ssh scalekv-loadgen --zone=$zone --quiet --command="$remote" | Out-Null
 
 $local = Join-Path $PSScriptRoot "results\gcp_n${N}_stats.csv"

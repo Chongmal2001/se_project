@@ -75,7 +75,14 @@ class Coordinator:
         if self.cfg.node_addr in replica_set:
             local = await self.storage.get(key)
             if local is not None:
-                return local  # (miss falls through to other replicas below)
+                return local
+            if self.cfg.node_addr == replica_set[0]:
+                # We are the authoritative primary/leader for this key, so a
+                # local miss is definitive — return without querying peers.
+                # (A partition-aware client routes reads here, making every
+                # read fully local: no hop on hit OR miss.)
+                return None
+            # otherwise (we are only a follower) fall through to other replicas
 
         # rotate starting replica -> spread reads across nodes (read-scaling)
         self._rr += 1
