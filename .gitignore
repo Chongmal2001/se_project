@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# ScaleKV runtime data
+data/
+*.aof
+
+# Terraform
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log
+
+# Bench output
+bench/results/*.csv
+bench/results/*.png
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

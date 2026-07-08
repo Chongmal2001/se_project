@@ -1,0 +1,42 @@
+# Local 3-node cluster for development (mirrors a 3-VM GCP deployment).
+#   docker compose up --build
+# Entry points: http://localhost:8000 (and :8001, :8002) — hit any node.
+services:
+  node0:
+    build: ./scalekv
+    environment:
+      NODE_ID: node0
+      NODE_ADDR: node0:8000
+      PEERS: node0:8000,node1:8000,node2:8000
+      REPLICATION_FACTOR: "2"
+      WRITE_CONCERN: one
+      RATE_LIMIT: "8000"
+      MAX_INFLIGHT: "512"
+    ports: ["8000:8000"]
+    volumes: ["./data/node0:/data"]
+
+  node1:
+    build: ./scalekv
+    environment:
+      NODE_ID: node1
+      NODE_ADDR: node1:8000
+      PEERS: node0:8000,node1:8000,node2:8000
+      REPLICATION_FACTOR: "2"
+      WRITE_CONCERN: one
+      RATE_LIMIT: "8000"
+      MAX_INFLIGHT: "512"
+    ports: ["8001:8000"]
+    volumes: ["./data/node1:/data"]
+
+  node2:
+    build: ./scalekv
+    environment:
+      NODE_ID: node2
+      NODE_ADDR: node2:8000
+      PEERS: node0:8000,node1:8000,node2:8000
+      REPLICATION_FACTOR: "2"
+      WRITE_CONCERN: one
+      RATE_LIMIT: "8000"
+      MAX_INFLIGHT: "512"
+    ports: ["8002:8000"]
+    volumes: ["./data/node2:/data"]
