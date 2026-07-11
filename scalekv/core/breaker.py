@@ -1,8 +1,8 @@
-"""Per-peer circuit breaker (req 3) — isolate a slow/dead downstream node.
+"""Per-peer circuit breaker to isolate a slow or dead node.
 
-CLOSED  -> calls allowed; consecutive failures counted.
-OPEN    -> after `threshold` failures, calls fast-fail for `cooldown` seconds.
-HALF    -> after cooldown, one trial call is allowed; success closes, failure re-opens.
+CLOSED  calls allowed, consecutive failures counted
+OPEN    after `threshold` failures, calls fast-fail for `cooldown` seconds
+HALF    after cooldown, one trial call is allowed; success closes, failure reopens
 """
 import time
 

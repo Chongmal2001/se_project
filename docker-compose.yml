@@ -1,6 +1,6 @@
 # Local 3-node cluster for development (mirrors a 3-VM GCP deployment).
 #   docker compose up --build
-# Entry points: http://localhost:8000 (and :8001, :8002) — hit any node.
+# Entry points: http://localhost:8000 (and :8001, :8002). Any node works.
 services:
   node0:
     build: ./scalekv

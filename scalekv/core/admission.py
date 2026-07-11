@@ -1,11 +1,10 @@
-"""Admission control / load shedding (req 3) — bounded in-flight requests.
+"""Admission control: cap the number of in-flight requests.
 
-When the number of concurrently processed requests reaches the limit, new
-requests are shed (HTTP 503) instead of being queued unboundedly. This applies
-backpressure to clients and prevents a node from accepting more work than it (or
-its downstream peers) can handle.
+Once the limit is reached, new requests are shed with HTTP 503 rather than
+queued without bound. This pushes back on clients and stops a node from taking on
+more work than it or its peers can handle.
 
-Accessed only from the single asyncio event loop, so a plain counter is safe.
+Only touched from the single asyncio event loop, so a plain counter is enough.
 """
 
 

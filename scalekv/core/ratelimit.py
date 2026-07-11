@@ -1,8 +1,8 @@
-"""Token-bucket rate limiter (req 3) — hand-rolled, no rate-limit library.
+"""Token-bucket rate limiter, written from scratch.
 
-Refills `rate` tokens/sec up to `capacity`. A request that cannot take a token
-is rejected by the caller with HTTP 429. Thread-safe so it is correct even if a
-node is ever run with a threaded server.
+Refills `rate` tokens per second up to `capacity`. If no token is available the
+caller rejects the request with HTTP 429. Locked so it stays correct under a
+threaded server.
 """
 import threading
 import time

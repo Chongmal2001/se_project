@@ -13,8 +13,8 @@ provider "google" {
   zone    = var.zone
 }
 
-# Reserve static *internal* IPs up front so every node can be handed the full
-# peer list at boot (no discovery service -> no "cloud feature solving req 1-4").
+# Reserve static internal IPs up front so every node can be given the full peer
+# list at boot, without a discovery service.
 resource "google_compute_address" "node_internal" {
   count        = var.node_count
   name         = "scalekv-int-${count.index}"

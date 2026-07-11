@@ -10,6 +10,6 @@ COPY core ./core
 ENV DATA_DIR=/data
 EXPOSE 8000
 
-# One worker per node: the stateful store is a single in-process owner of its
-# partition + AOF. Horizontal scaling = more nodes; vertical scaling = bigger VM.
+# One worker per node: the store is a single in-process owner of its shard and
+# log. Scale out with more nodes, scale up with a bigger VM.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

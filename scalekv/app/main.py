@@ -1,11 +1,11 @@
-"""ScaleKV node — FastAPI app wiring the stateless tier on top of the stateful store.
+"""ScaleKV node: FastAPI app putting the stateless tier over the storage engine.
 
-Public API (rate-limited + admission-controlled):
+Public API (rate-limited and admission-controlled):
     PUT    /kv/{key}     body = raw value
     GET    /kv/{key}
     DELETE /kv/{key}
 
-Internal API (peer-to-peer only, not rate-limited; protected by peer-level caps):
+Internal API (node-to-node only, protected by per-peer caps):
     POST   /internal/apply
     GET    /internal/read/{key}
 
@@ -52,9 +52,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ScaleKV", lifespan=lifespan)
 
 
-# --------------------------- public API (guarded) ---------------------------
+# Public API
 def _guard():
-    """Apply overload mitigation. Returns a response to short-circuit, or None to proceed."""
+    """Run the overload checks. Returns a response to reject, or None to proceed."""
     if not bucket.try_acquire():
         metrics["rate_limited"] += 1
         return JSONResponse(status_code=429, content={"error": "rate_limited"},
@@ -114,7 +114,7 @@ async def delete_kv(key: str):
         admission.leave()
 
 
-# --------------------------- internal API (peers) ---------------------------
+# Internal node-to-node API
 @app.post("/internal/apply")
 async def internal_apply(payload: dict):
     applied = await storage.apply(payload["op"], payload["key"],
@@ -127,7 +127,7 @@ async def internal_read(key: str):
     return await storage.get(key)
 
 
-# --------------------------- ops endpoints ---------------------------
+# Ops endpoints
 @app.get("/health")
 async def health():
     return {"status": "ok", "node": cfg.node_id, "addr": cfg.node_addr,

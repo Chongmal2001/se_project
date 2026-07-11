@@ -1,7 +1,7 @@
-"""Local benchmark driver: spins up an N-node cluster on localhost, runs Locust
-headless against it, and aggregates results — for each N in a list. Proves the
-whole measurement pipeline without GCP. (Real scaling numbers come from the
-multi-VM Terraform deployment; on one laptop all nodes share the same cores.)
+"""Local benchmark driver. For each N, spins up an N-node cluster on localhost,
+runs Locust against it, and aggregates the results. This only exercises the
+measurement pipeline; real scaling numbers come from the multi-VM Terraform
+deployment, since on one laptop all nodes share the same cores.
 
     python bench/run_local.py            # runs N=1 and N=3
 """

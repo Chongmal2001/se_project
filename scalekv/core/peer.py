@@ -1,8 +1,8 @@
-"""Intra-cluster RPC client (httpx) with per-peer overload protection (req 3).
+"""HTTP client for talking to other nodes.
 
-Each peer has: a bounded outbound in-flight counter (shed instead of pile up),
-a timeout, and a circuit breaker. These ensure a scaled-up coordinator cannot
-overload a downstream storage node.
+Each peer has a bounded outbound in-flight counter (shed instead of queueing
+without limit), a timeout, and a circuit breaker, so one node can't overload a
+slow or failing peer.
 """
 import httpx
 

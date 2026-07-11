@@ -1,6 +1,6 @@
 output "node_external_ips" {
   value       = [for inst in google_compute_instance.node : inst.network_interface[0].access_config[0].nat_ip]
-  description = "External IPs — point the load generator at these (any node is an entry point)."
+  description = "External IPs. Point the load generator at these; any node is an entry point."
 }
 
 output "node_internal_peers" {

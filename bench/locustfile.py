@@ -1,7 +1,7 @@
-"""Locust load profile for ScaleKV — measures throughput (req/s) + latency.
+"""Locust load profile for ScaleKV. Measures throughput and latency.
 
-Hits a random cluster node per request (client-side spread, so the load
-generator is not biased to one entry point). Configure via env:
+Hits a random cluster node per request so the load is spread across entry
+points. Configure via env:
 
     SCALEKV_NODES   comma list "ip:port,ip:port,..."  (default localhost cluster)
     READ_RATIO      fraction of GETs (default 0.8)
@@ -26,16 +26,14 @@ def _node():
 
 
 class KVUser(HttpUser):
-    # Required by Locust, but every request below uses an absolute URL (random
-    # node), so this base host is only a placeholder.
+    # Locust wants a host, but every request below uses an absolute URL.
     host = f"http://{NODES[0].strip()}"
-    # No artificial think time: we want to measure saturation throughput.
-    wait_time = between(0, 0)
+    wait_time = between(0, 0)  # no think time, we want saturation throughput
 
     @task(1)
     def write(self):
         if random.random() < READ_RATIO:
-            return  # weighting handled here so read/write share one keyspace
+            return  # read/write mix handled here so both share one keyspace
         key = f"key-{random.randint(0, KEYSPACE - 1)}"
         self.client.put(f"{_node()}/kv/{key}", data=f"v{random.randint(0, 1_000_000)}",
                         name="PUT /kv/{key}")
@@ -45,6 +43,6 @@ class KVUser(HttpUser):
         key = f"key-{random.randint(0, KEYSPACE - 1)}"
         with self.client.get(f"{_node()}/kv/{key}", name="GET /kv/{key}",
                              catch_response=True) as r:
-            # 404 (missing key) and 429/503 (load shed) are expected, not failures.
+            # 404 (missing key) and 429/503 (load shed) are expected, not errors.
             if r.status_code in (200, 404, 429, 503):
                 r.success()

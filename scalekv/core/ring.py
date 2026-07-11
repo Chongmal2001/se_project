@@ -1,7 +1,7 @@
-"""Consistent hash ring with virtual nodes (sharding strategy, req 4a).
+"""Consistent hash ring with virtual nodes, used for sharding.
 
-Hand-rolled on purpose: the assignment forbids libraries that solve the
-scalability strategies for us. Standard-library hashing only.
+Written from scratch since the assignment disallows libraries that implement the
+scalability strategies. Uses only stdlib hashing.
 """
 import bisect
 import hashlib
@@ -35,11 +35,11 @@ class HashRing:
         return 0 if idx == len(self._ring) else idx
 
     def primary(self, key: str) -> str:
-        """The leader node owning this key."""
+        """The node that owns this key (its leader)."""
         return self._owner[self._ring[self._start_index(key)]]
 
     def replicas(self, key: str, r: int):
-        """Leader first, then the next r-1 *distinct* physical nodes clockwise."""
+        """Leader first, then the next r-1 distinct nodes clockwise."""
         r = max(1, min(r, len(self.nodes)))
         result = []
         n = len(self._ring)
@@ -52,7 +52,7 @@ class HashRing:
         return result
 
     def distribution(self, keys):
-        """Debug helper: how many of `keys` land on each node (for the demo slide)."""
+        """Count how many of `keys` land on each node."""
         counts = {node: 0 for node in self.nodes}
         for k in keys:
             counts[self.primary(k)] += 1

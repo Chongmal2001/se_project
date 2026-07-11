@@ -1,9 +1,9 @@
-# ScaleKV — GCP scaling results
+# ScaleKV GCP scaling results
 
-Measured on Google Compute Engine, `europe-west1-b`, one region/zone. Load driven
-from a **separate** 8-vCPU VM (`e2-standard-2` resized to `e2-standard-8`) running
-Locust with `--processes 8`, over the internal network. Workload: 90% GET / 10%
-PUT, partition-aware ("smart") client, keyspace pre-populated. Each run 40 s.
+Measured on Google Compute Engine, `europe-west1-b`, one region and zone. Load
+was driven from a separate 8-vCPU VM running Locust with `--processes 8`, over
+the internal network. Workload: 90% GET / 10% PUT, partition-aware client,
+keyspace pre-populated. Each run lasted 40 seconds.
 
 ## Throughput (requests/second)
 
@@ -13,9 +13,9 @@ PUT, partition-aware ("smart") client, keyspace pre-populated. Each run 40 s.
 | 3 | 3907 | 4676 |
 | 5 | 5393 | 5260 |
 
-Scaling vs. single node (e2-small): **1.0× → 2.43× → 3.35×** — clear horizontal
-scaling, sub-linear (expected: coordinator hop for the write path, replication
-work, and per-request overhead).
+Scaling relative to a single node (e2-small): 1.0x, 2.43x, 3.35x. Clear
+horizontal scaling, sub-linear as expected given the write-path hop, replication
+work, and per-request overhead.
 
 ## Tail latency (p99, ms)
 
@@ -25,32 +25,35 @@ work, and per-request overhead).
 | 3 | 1200 | 710 |
 | 5 | 180 | 320 |
 
-p99 **improves** as the cluster grows (load spreads across more shards). Failure
-rate stayed ≈0% at every size — the overload mitigation held with no cascading.
+p99 improves as the cluster grows because load spreads across more shards.
+Failure rate stayed near 0% at every size; the overload mitigation held with no
+cascading.
 
 See `throughput_vs_nodes.png` and `latency_vs_nodes.png`.
 
 ## Reading the results
 
-- **Horizontal scaling works:** partitioning keys across nodes (consistent-hash
-  sharding) plus a partition-aware client and prefer-local reads means each node
-  serves its share of reads off its own CPU. Adding nodes adds real capacity.
-- **Vertical scaling (bonus):** the more powerful `e2-standard-2` gives higher
-  per-node throughput at 1 node (2048 vs 1608, +27%) and 3 nodes (4676 vs 3907,
-  +20%).
-- **Why the two lines converge at 5 nodes (~5300 req/s):** this is the **load
-  generator's ceiling**, not the servers'. A single Locust host (8 workers) tops
-  out around ~5300 req/s; at 5 nodes the cluster has spare capacity that one
-  generator can't drive. With multiple load-generator VMs the 5-node points—and
-  the e2-standard-2 advantage—would separate further. Good limitations-slide point.
+- Horizontal scaling works. Partitioning keys across nodes (consistent-hash
+  sharding), plus a partition-aware client and prefer-local reads, means each
+  node serves its share of reads off its own CPU. Adding nodes adds real
+  capacity.
+- Vertical scaling (bonus). The faster e2-standard-2 gives higher per-node
+  throughput at 1 node (2048 vs 1608, +27%) and 3 nodes (4676 vs 3907, +20%).
+- Why the two lines meet at 5 nodes (about 5300 req/s): that is the load
+  generator's ceiling, not the servers'. One Locust host with 8 workers tops out
+  around 5300 req/s, so at 5 nodes the cluster has spare capacity that a single
+  generator cannot drive. Multiple load-generator VMs would separate the 5-node
+  points and the e2-standard-2 advantage further.
 
-## Known limitations / honest caveats
-- 5-node numbers are load-generator-bound (above), so the true 5-node ceiling is
+## Known limitations
+
+- The 5-node numbers are load-generator-bound, so the true 5-node ceiling is
   higher than measured.
-- Write path costs a coordinator→leader→follower hop; write-heavy workloads scale
-  worse than this read-heavy mix.
-- `WRITE_CONCERN=one` (async replication) → eventual consistency; `quorum` would
-  trade throughput for stronger reads (CAP/PACELC).
-- Single zone; no geo-distribution or cross-region replication.
+- The write path costs a coordinator to leader to follower hop, so write-heavy
+  workloads scale worse than this read-heavy mix.
+- `WRITE_CONCERN=one` (async replication) is eventually consistent; `quorum`
+  trades throughput for stronger reads (CAP/PACELC).
+- Single zone, no geo-distribution or cross-region replication.
 
-*Data: `summary.csv`. Reproduce with `infra/` + `bench/gcp_bench.ps1` per the README.*
+Data is in `summary.csv`. Reproduce with `infra/` and `bench/gcp_bench.ps1` per
+the README.

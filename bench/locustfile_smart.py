@@ -1,16 +1,13 @@
-"""Partition-aware ("smart client") load profile.
+"""Partition-aware load profile (smart client).
 
-Instead of hitting a random node and paying a coordinator->owner hop, the client
-computes the key's owner with the SAME consistent hash ring the servers use and
-sends the request straight to that node. Combined with the server's prefer-local
-read, each request is served on exactly one node off its own CPU — so read
-throughput scales ~linearly with cluster size.
-
-This mirrors how real partition-aware clients work (Cassandra, DynamoDB, etc.).
+The client computes each key's owner with the same hash ring the servers use and
+sends the request straight there, avoiding a coordinator-to-owner hop. With the
+server's prefer-local read, each request is served on one node off its own CPU,
+so read throughput scales with cluster size. This is how partition-aware clients
+like Cassandra and DynamoDB work.
 
 Env:
-    SCALEKV_RING   the server peer strings, e.g. "n5-node0:8000,n5-node1:8000,..."
-                   (identifiers must match the servers' PEERS exactly)
+    SCALEKV_RING   server peer strings, must match the servers' PEERS exactly
     VNODES         must match the server (default 128)
     READ_RATIO, KEYSPACE
 """
@@ -31,9 +28,9 @@ KEYSPACE = int(os.environ.get("KEYSPACE", "10000"))
 
 _ring = HashRing(RING_NODES, vnodes=VNODES)
 
-# By default the ring node id IS a reachable "ip:port" (e.g. GCP internal IPs),
-# so hit it directly. The local docker demo instead maps a node index -> a
-# localhost port, enabled with SCALEKV_LOCAL_PORTS=1.
+# Normally the ring node id is a reachable "ip:port" (GCP internal IPs), so hit
+# it directly. The local docker demo maps a node index to a localhost port
+# instead, via SCALEKV_LOCAL_PORTS=1.
 _LOCAL_PORTS = os.environ.get("SCALEKV_LOCAL_PORTS", "0") == "1"
 
 

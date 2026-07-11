@@ -1,10 +1,10 @@
-"""CPU-limited local scaling benchmark (real horizontal-scaling curve, no GCP).
+"""CPU-limited local scaling benchmark, no GCP needed.
 
 Each node runs as its own Docker container pinned to `--cpus=N` on a shared
-Docker network. Because every node gets *dedicated* CPU, adding nodes adds real
-capacity — so throughput should climb 1 -> 3 -> 5, the same effect you'll see on
-separate GCP VMs. (Contrast bench/run_local.py, where unconstrained processes
-share the host cores and adding nodes only adds overhead.)
+Docker network. With dedicated CPU per node, adding nodes adds real capacity, so
+throughput should climb from 1 to 3 to 5 nodes. (bench/run_local.py, by
+contrast, lets unconstrained processes share the host cores, so adding nodes only
+adds overhead.)
 
 Requires Docker. Run with the venv python (needs locust + matplotlib):
     python bench/run_local_docker.py            # N = 1, 3, 5
