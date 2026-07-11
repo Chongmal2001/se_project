@@ -1,42 +1,69 @@
 # Local 3-node cluster for development (mirrors a 3-VM GCP deployment).
 #   docker compose up --build
 # Entry points: http://localhost:8000 (and :8001, :8002). Any node works.
+#
+# Each "node" is two containers: a stateless gateway (rate limiting, admission
+# control, ring routing, replication coordination) and its own stateful storage
+# service (in-memory map + append-only log). The gateway holds no data -- it
+# calls out to its paired storage container over the compose network, the same
+# way it calls a peer gateway's /internal/* routes. That split is what lets the
+# two tiers be restarted, rebuilt, or scaled independently of one another.
+x-gateway-env: &gateway-env
+  PEERS: node0:8000,node1:8000,node2:8000
+  REPLICATION_FACTOR: "2"
+  WRITE_CONCERN: one
+  RATE_LIMIT: "8000"
+  MAX_INFLIGHT: "512"
+  MAX_INTERNAL_INFLIGHT: "1024"
+
 services:
+  storage0:
+    build: ./scalekv
+    command: uvicorn storage_service.main:app --host 0.0.0.0 --port 9000
+    environment:
+      NODE_ID: node0
+    volumes: ["./data/node0:/data"]
+
   node0:
     build: ./scalekv
     environment:
+      <<: *gateway-env
       NODE_ID: node0
       NODE_ADDR: node0:8000
-      PEERS: node0:8000,node1:8000,node2:8000
-      REPLICATION_FACTOR: "2"
-      WRITE_CONCERN: one
-      RATE_LIMIT: "8000"
-      MAX_INFLIGHT: "512"
+      STORAGE_ADDR: storage0:9000
     ports: ["8000:8000"]
-    volumes: ["./data/node0:/data"]
+    depends_on: [storage0]
+
+  storage1:
+    build: ./scalekv
+    command: uvicorn storage_service.main:app --host 0.0.0.0 --port 9000
+    environment:
+      NODE_ID: node1
+    volumes: ["./data/node1:/data"]
 
   node1:
     build: ./scalekv
     environment:
+      <<: *gateway-env
       NODE_ID: node1
       NODE_ADDR: node1:8000
-      PEERS: node0:8000,node1:8000,node2:8000
-      REPLICATION_FACTOR: "2"
-      WRITE_CONCERN: one
-      RATE_LIMIT: "8000"
-      MAX_INFLIGHT: "512"
+      STORAGE_ADDR: storage1:9000
     ports: ["8001:8000"]
-    volumes: ["./data/node1:/data"]
+    depends_on: [storage1]
+
+  storage2:
+    build: ./scalekv
+    command: uvicorn storage_service.main:app --host 0.0.0.0 --port 9000
+    environment:
+      NODE_ID: node2
+    volumes: ["./data/node2:/data"]
 
   node2:
     build: ./scalekv
     environment:
+      <<: *gateway-env
       NODE_ID: node2
       NODE_ADDR: node2:8000
-      PEERS: node0:8000,node1:8000,node2:8000
-      REPLICATION_FACTOR: "2"
-      WRITE_CONCERN: one
-      RATE_LIMIT: "8000"
-      MAX_INFLIGHT: "512"
+      STORAGE_ADDR: storage2:9000
     ports: ["8002:8000"]
-    volumes: ["./data/node2:/data"]
+    depends_on: [storage2]

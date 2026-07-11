@@ -63,15 +63,16 @@ resource "google_compute_instance" "node" {
   }
 
   metadata_startup_script = templatefile("${path.module}/startup.sh", {
-    node_id            = "node${count.index}"
-    node_addr          = "${google_compute_address.node_internal[count.index].address}:${var.app_port}"
-    peers              = local.peers
-    app_port           = var.app_port
-    replication_factor = var.replication_factor
-    write_concern      = var.write_concern
-    rate_limit         = var.rate_limit
-    max_inflight       = var.max_inflight
-    repo_url           = var.repo_url
-    git_ref            = var.git_ref
+    node_id               = "node${count.index}"
+    node_addr             = "${google_compute_address.node_internal[count.index].address}:${var.app_port}"
+    peers                 = local.peers
+    app_port              = var.app_port
+    replication_factor    = var.replication_factor
+    write_concern         = var.write_concern
+    rate_limit            = var.rate_limit
+    max_inflight          = var.max_inflight
+    max_internal_inflight = var.max_internal_inflight
+    repo_url              = var.repo_url
+    git_ref               = var.git_ref
   })
 }

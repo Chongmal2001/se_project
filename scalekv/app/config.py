@@ -33,6 +33,11 @@ class Config:
         self.rate_limit = _env("RATE_LIMIT", 8000, float)      # requests per second
         self.rate_burst = _env("RATE_BURST", 2000, int)        # bucket capacity
         self.max_inflight = _env("MAX_INFLIGHT", 512, int)     # edge admission limit
+        # Internal (node-to-node) endpoints get their own cap so a fan-in from many
+        # peers can't bypass admission control just by calling /internal/* instead
+        # of the public API. Higher than the edge limit since it aggregates the
+        # replication/read traffic of the whole cluster, not one client's worth.
+        self.max_internal_inflight = _env("MAX_INTERNAL_INFLIGHT", 1024, int)
         self.peer_max_inflight = _env("PEER_MAX_INFLIGHT", 512, int)  # outbound cap per peer
         self.peer_timeout = _env("PEER_TIMEOUT", 2.0, float)
         # Keep the breaker tolerant so it trips on a dead peer, not on load spikes.
@@ -40,8 +45,16 @@ class Config:
         self.breaker_threshold = _env("BREAKER_THRESHOLD", 50, int)
         self.breaker_cooldown = _env("BREAKER_COOLDOWN", 2.0, float)
 
-        # storage
-        self.data_dir = _env("DATA_DIR", "./data")
+        # storage: the gateway holds no data itself, it calls out to this
+        # node's own storage service (a separate process) for its own shard,
+        # exactly like it calls a peer gateway's /internal/* for other shards.
+        self.storage_addr = _env("STORAGE_ADDR", "127.0.0.1:9000")
+
+        # read cache: ephemeral, per-gateway. 0 disables it. Short by design --
+        # it's a second, independent staleness bound on top of WRITE_CONCERN=one's
+        # own replication lag, not a replacement for either.
+        self.cache_ttl_seconds = _env("CACHE_TTL_SECONDS", 2.0, float)
+        self.cache_max_entries = _env("CACHE_MAX_ENTRIES", 10000, int)
 
     @property
     def effective_r(self):

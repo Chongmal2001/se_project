@@ -54,6 +54,12 @@ variable "max_inflight" {
   default = 512
 }
 
+variable "max_internal_inflight" {
+  type        = number
+  default     = 1024
+  description = "Admission cap on the gateway's node-to-node routes (/internal/*) and on the paired storage service, so neither can be overloaded by fan-in from the rest of the cluster."
+}
+
 variable "repo_url" {
   type        = string
   description = "Public git URL the VMs clone to build the image."

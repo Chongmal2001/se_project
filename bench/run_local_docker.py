@@ -42,14 +42,33 @@ def container(n, i):
     return f"scalekv-n{n}-node{i}"
 
 
+def storage_container(n, i):
+    return f"scalekv-n{n}-storage{i}"
+
+
 def cleanup(n):
     for i in range(n):
         subprocess.run(["docker", "rm", "-f", container(n, i)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["docker", "rm", "-f", storage_container(n, i)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def start_cluster(n):
     peers = ",".join(f"{container(n, i)}:8000" for i in range(n))
+    # Each "node" is a gateway container + its own storage container, same as
+    # docker-compose.yml. The node's CPU budget is split between them (storage
+    # is the lighter of the two: in-memory map + a log append).
+    storage_cpus = max(0.25, float(CPUS) * 0.25)
+    for i in range(n):
+        sh([
+            "docker", "run", "-d", "--name", storage_container(n, i),
+            "--network", NETWORK, f"--cpus={storage_cpus}",
+            "-e", f"NODE_ID=node{i}",
+            "-e", "STORAGE_MAX_INFLIGHT=4096",
+            IMAGE, "uvicorn", "storage_service.main:app", "--host", "0.0.0.0", "--port", "9000",
+        ], stdout=subprocess.DEVNULL)
+    time.sleep(1.5)  # give storage services a head start before their gateways come up
     for i in range(n):
         host_port = BASE_PORT + i
         sh([
@@ -59,16 +78,22 @@ def start_cluster(n):
             "-e", f"NODE_ID=node{i}",
             "-e", f"NODE_ADDR={container(n, i)}:8000",
             "-e", f"PEERS={peers}",
+            "-e", f"STORAGE_ADDR={storage_container(n, i)}:9000",
             "-e", "REPLICATION_FACTOR=2",
             "-e", "WRITE_CONCERN=one",
             "-e", "RATE_LIMIT=1000000",
             "-e", "RATE_BURST=50000",
             "-e", "MAX_INFLIGHT=1024",
+            "-e", "MAX_INTERNAL_INFLIGHT=4096",
             IMAGE,
         ], stdout=subprocess.DEVNULL)
 
 
 def wait_healthy(n, timeout=60):
+    # Storage containers aren't published to the host (not meant to be reached
+    # from outside the node), so readiness is checked through each gateway,
+    # which itself only starts serving once its own process is up. Storage is
+    # started first (see start_cluster) to give it a head start.
     deadline = time.time() + timeout
     for i in range(n):
         url = f"http://127.0.0.1:{BASE_PORT + i}/health"

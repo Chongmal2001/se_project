@@ -25,24 +25,41 @@ USERS = os.environ.get("USERS", "150")
 SPAWN = os.environ.get("SPAWN", "50")
 
 
+STORAGE_BASE_PORT = 9000
+
+
 def addrs(n):
     return [f"127.0.0.1:{BASE_PORT + i}" for i in range(n)]
+
+
+def storage_addrs(n):
+    return [f"127.0.0.1:{STORAGE_BASE_PORT + i}" for i in range(n)]
 
 
 def start_cluster(n):
     peers = ",".join(addrs(n))
     procs = []
+    # One storage service per node first, then its paired gateway.
     for i in range(n):
-        addr = addrs(n)[i]
         data_dir = os.path.join(HERE, f"_bench_data/n{n}_node{i}")
         shutil.rmtree(data_dir, ignore_errors=True)
         os.makedirs(data_dir, exist_ok=True)
         env = dict(os.environ)
+        env.update({"NODE_ID": f"node{i}", "DATA_DIR": data_dir,
+                    "STORAGE_MAX_INFLIGHT": "4096"})
+        procs.append(subprocess.Popen(
+            [PY, "-m", "uvicorn", "storage_service.main:app", "--host", "127.0.0.1",
+             "--port", storage_addrs(n)[i].split(":")[1], "--log-level", "warning"],
+            cwd=SCALEKV, env=env))
+    for i in range(n):
+        addr = addrs(n)[i]
+        env = dict(os.environ)
         env.update({
             "NODE_ID": f"node{i}", "NODE_ADDR": addr, "PEERS": peers,
+            "STORAGE_ADDR": storage_addrs(n)[i],
             "REPLICATION_FACTOR": "2", "WRITE_CONCERN": "one",
             "RATE_LIMIT": "1000000", "RATE_BURST": "50000", "MAX_INFLIGHT": "1024",
-            "DATA_DIR": data_dir,
+            "MAX_INTERNAL_INFLIGHT": "4096",
         })
         procs.append(subprocess.Popen(
             [PY, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
@@ -53,7 +70,7 @@ def start_cluster(n):
 
 def wait_healthy(n, timeout=30):
     deadline = time.time() + timeout
-    for a in addrs(n):
+    for a in storage_addrs(n) + addrs(n):
         while time.time() < deadline:
             try:
                 if httpx.get(f"http://{a}/health", timeout=1).status_code == 200:

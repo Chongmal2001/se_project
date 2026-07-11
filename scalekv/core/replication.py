@@ -12,6 +12,7 @@ import asyncio
 import time
 
 from .peer import PeerError
+from .storage_client import StorageError
 
 
 class Coordinator:
@@ -58,7 +59,7 @@ class Coordinator:
     async def _replicate_quietly(self, node, op, key, value, version):
         try:
             await self._apply(node, op, key, value, version)
-        except PeerError:
+        except (PeerError, StorageError):
             self.metrics["async_replication_failures"] += 1
 
     async def read(self, key):
@@ -66,13 +67,21 @@ class Coordinator:
 
         # If we hold a replica, serve it locally and skip the network hop.
         if self.cfg.node_addr in replica_set:
-            local = await self.storage.get(key)
-            if local is not None:
-                return local
-            if self.cfg.node_addr == replica_set[0]:
-                # We are the primary, so a local miss is authoritative.
-                return None
-            # A follower miss might just be replication lag, so check the others.
+            try:
+                local = await self.storage.get(key)
+            except StorageError:
+                # Our own storage service is down or shedding load. Don't treat
+                # that as an authoritative miss -- fall through to the other
+                # replicas instead of returning a false 404.
+                local = None
+            else:
+                if local is not None:
+                    return local
+                if self.cfg.node_addr == replica_set[0]:
+                    # We are the primary and storage answered cleanly: a miss
+                    # here is authoritative.
+                    return None
+                # A follower miss might just be replication lag, so check the others.
 
         self._rr += 1
         start = self._rr % len(replica_set)
@@ -84,7 +93,7 @@ class Coordinator:
                 if self.cfg.is_self(node):
                     return await self.storage.get(key)
                 return await self.peers.read(node, key)
-            except PeerError as e:
+            except (PeerError, StorageError) as e:
                 last_err = e
         raise RuntimeError(f"all replicas failed: {last_err}")
 

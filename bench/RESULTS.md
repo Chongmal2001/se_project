@@ -5,6 +5,13 @@ was driven from a separate 8-vCPU VM running Locust with `--processes 8`, over
 the internal network. Workload: 90% GET / 10% PUT, partition-aware client,
 keyspace pre-populated. Each run lasted 40 seconds.
 
+**Note:** these runs predate splitting each node into a separate gateway and
+storage-service process (see the README's Architecture section). The sharding,
+replication, and rate-limiting/admission code that produced these numbers is
+unchanged by that split; it adds one local-loopback HTTP hop per node in place
+of an in-process call, which is not expected to change the numbers materially
+at these node counts. They have not been re-measured on GCP since the split.
+
 ## Throughput (requests/second)
 
 | Nodes | e2-small | e2-standard-2 |
